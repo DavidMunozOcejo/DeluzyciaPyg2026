@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard P&G — Febrero 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy: #1F3864;
+    --blue: #2E75B6;
+    --blue-light: #BDD7EE;
+    --blue-pale: #D6E4F7;
+    --green: #70AD47;
+    --green-light: #E2EFDA;
+    --red: #C00000;
+    --red-light: #FFE0E0;
+    --gold: #FFC000;
+    --white: #FFFFFF;
+    --gray-bg: #F5F7FA;
+    --gray-text: #555;
+    --border: #DDE3EC;
+    --shadow: 0 2px 12px rgba(31,56,100,0.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Arial, sans-serif;
+    background: var(--gray-bg);
+    color: #222;
+    min-height: 100vh;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--navy);
+    color: var(--white);
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 58px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  }
+  .topbar-left { display: flex; align-items: center; gap: 14px; }
+  .topbar-logo {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--gold);
+  }
+  .topbar-title {
+    font-size: 13px;
+    color: #B8CADC;
+    border-left: 1px solid #3a5a8c;
+    padding-left: 14px;
+    letter-spacing: 0.5px;
+  }
+  .topbar-period {
+    font-size: 12px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 4px 14px;
+    color: #D0E4F5;
+  }
+
+  /* ── SELECTOR BAR ── */
+  .selector-bar {
+    background: var(--white);
+    border-bottom: 2px solid var(--blue-pale);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .selector-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .selector-wrap {
+    position: relative;
+    min-width: 240px;
+  }
+  .selector-wrap::after {
+    content: '▼';
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--blue);
+    font-size: 10px;
+    pointer-events: none;
+  }
+  select#centerSelect {
+    width: 100%;
+    appearance: none;
+    border: 2px solid var(--blue);
+    border-radius: 8px;
+    padding: 9px 36px 9px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--navy);
+    background: var(--white);
+    cursor: pointer;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  select#centerSelect:focus {
+    box-shadow: 0 0 0 3px rgba(46,117,182,0.2);
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .tab-btn {
+    padding: 8px 18px;
+    border: 2px solid var(--blue-light);
+    background: var(--white);
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gray-text);
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .tab-btn.active, .tab-btn:hover {
+    background: var(--blue);
+    color: var(--white);
+    border-color: var(--blue);
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    padding: 24px 28px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 700px)  { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .kpi-card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 18px 16px 14px;
+    box-shadow: var(--shadow);
+    border-top: 4px solid var(--blue);
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card.green  { border-top-color: var(--green); }
+  .kpi-card.red    { border-top-color: var(--red); }
+  .kpi-card.gold   { border-top-color: var(--gold); }
+  .kpi-card.navy   { border-top-color: var(--navy); }
+  .kpi-card.teal   { border-top-color: #00B0C8; }
+
+  .kpi-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--gray-text);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .kpi-value.negative { color: var(--red); }
+  .kpi-pct {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gray-text);
+  }
+  .kpi-pct span { font-weight: 700; }
+  .kpi-pct .pos { color: var(--green); }
+  .kpi-pct .neg { color: var(--red); }
+
+  /* ── CHARTS GRID ── */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  .charts-grid.three { grid-template-columns: 1.4fr 1fr 1fr; }
+  @media (max-width: 900px) {
+    .charts-grid, .charts-grid.three { grid-template-columns: 1fr; }
+  }
+
+  .chart-card {
+    background: var(--white);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+  .chart-card.span2 { grid-column: span 2; }
+  .chart-card.span3 { grid-column: span 3; }
+  @media (max-width: 900px) {
+    .chart-card.span2, .chart-card.span3 { grid-column: span 1; }
+  }
+
+  .chart-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .chart-title::before {
+    content: '';
+    display: inline-block;
+    width: 4px;
+    height: 16px;
+    background: var(--blue);
+    border-radius: 2px;
+  }
+
+  canvas { max-height: 280px; }
+
+  /* ── TABLE ── */
+  .table-card {
+    background: var(--white);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 20px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  thead th {
+    background: var(--navy);
+    color: var(--white);
+    padding: 9px 12px;
+    text-align: right;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+  thead th:first-child { text-align: left; border-radius: 6px 0 0 0; }
+  thead th:last-child  { border-radius: 0 6px 0 0; }
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:last-child  { border-bottom: none; }
+  tbody tr:hover { background: var(--blue-pale); }
+  tbody td { padding: 8px 12px; text-align: right; white-space: nowrap; }
+  tbody td:first-child { text-align: left; font-weight: 500; }
+  .row-section td { background: var(--blue-pale); font-weight: 700; color: var(--navy); }
+  .row-subtotal td { background: var(--blue-light); font-weight: 700; color: var(--navy); }
+  .row-ebitda td { background: var(--green-light); font-weight: 700; color: #2D6A1F; }
+  .row-total td { background: var(--navy); color: var(--white); font-weight: 700; }
+  .row-detail td { color: var(--gray-text); font-size: 12px; padding-left: 24px; }
+  .pct { color: var(--gray-text); font-size: 11px; font-style: italic; }
+  .neg { color: var(--red); }
+  .pos { color: var(--green); }
+
+  /* ── OTROS GASTOS DETAIL ── */
+  .og-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .og-item {
+    background: var(--gray-bg);
+    border-radius: 8px;
+    padding: 10px 12px;
+    border-left: 3px solid var(--blue-light);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .og-item-name { font-size: 11px; color: var(--gray-text); text-transform: uppercase; letter-spacing: 0.4px; }
+  .og-item-val  { font-size: 15px; font-weight: 700; color: var(--navy); }
+  .og-item-pct  { font-size: 11px; color: var(--gray-text); }
+
+  /* ── COMPARATIVO CHART SECTION ── */
+  .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--navy);
+    margin: 8px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--blue-pale);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ── PILL BADGE ── */
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .badge-blue { background: var(--blue-pale); color: var(--navy); }
+  .badge-green { background: var(--green-light); color: #2D6A1F; }
+  .badge-red   { background: var(--red-light);  color: var(--red); }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-logo">⬡ OL</div>
+    <div class="topbar-title">Dashboard Cuenta de Pérdidas y Ganancias</div>
+  </div>
+  <div class="topbar-period">Enero – Febrero 2026</div>
+</div>
+
+<!-- SELECTOR BAR -->
+<div class="selector-bar">
+  <span class="selector-label">Centro / Restaurante</span>
+  <div class="selector-wrap">
+    <select id="centerSelect" onchange="update()">
+      <option value="TotalRestaurantes">🍽️ Total Restaurantes</option>
+      <option value="TotalGrupo">🏢 Total Grupo</option>
+      <optgroup label="── Restaurantes ──">
+        <option value="Deluz">Deluz</option>
+        <option value="Machi">Machi</option>
+        <option value="Italiano">Italiano</option>
+        <option value="LCB">La Caseta de Bombas</option>
+        <option value="Carmencita">Carmencita</option>
+        <option value="Celso">Celso y Manolo</option>
+        <option value="Vaqueria">La Vaquería Montañesa</option>
+        <option value="Angelica">Café Angélica</option>
+      </optgroup>
+      <optgroup label="── Otras ──">
+        <option value="OtrasLuces">Otras Luces</option>
+      </optgroup>
+    </select>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('resumen',this)">Resumen</button>
+    <button class="tab-btn" onclick="switchTab('tabla',this)">Tabla Completa</button>
+    <button class="tab-btn" onclick="switchTab('comparativo',this)">Comparativo</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- ══ TAB: RESUMEN ══ -->
+  <div id="tab-resumen">
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <!-- Charts row 1 -->
+    <div class="charts-grid three">
+      <div class="chart-card">
+        <div class="chart-title">Cascada de Márgenes — Total Acumulado</div>
+        <canvas id="chartWaterfall"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Estructura de Costes (% Facturación)</div>
+        <canvas id="chartDonut"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Evolución Mensual</div>
+        <canvas id="chartBar"></canvas>
+      </div>
+    </div>
+
+    <!-- Charts row 2 -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Desglose Otros Gastos de Explotación</div>
+        <canvas id="chartOtrosGastos"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Márgenes % s/Facturación — Enero vs Febrero</div>
+        <canvas id="chartMargenes"></canvas>
+      </div>
+    </div>
+
+  </div><!-- /tab-resumen -->
+
+  <!-- ══ TAB: TABLA COMPLETA ══ -->
+  <div id="tab-tabla" class="hidden">
+    <div class="table-card">
+      <div class="chart-title" id="tableTitle">Cuenta de Pérdidas y Ganancias</div>
+      <table id="mainTable">
+        <thead>
+          <tr>
+            <th>Concepto</th>
+            <th>Enero</th><th>%</th>
+            <th>Febrero</th><th>%</th>
+            <th>Total Acum.</th><th>%</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div><!-- /tab-tabla -->
+
+  <!-- ══ TAB: COMPARATIVO ══ -->
+  <div id="tab-comparativo" class="hidden">
+    <div class="chart-card" style="margin-bottom:20px">
+      <div class="chart-title">Facturación por Centro — Total Acumulado</div>
+      <canvas id="chartCompFact" style="max-height:320px"></canvas>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">EBITDA por Centro</div>
+        <canvas id="chartCompEbitda"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Resultado del Ejercicio por Centro</div>
+        <canvas id="chartCompResult"></canvas>
+      </div>
+    </div>
+    <div class="chart-card" style="margin-top:20px">
+      <div class="chart-title">Márgenes % s/Facturación por Centro</div>
+      <canvas id="chartCompMargenes" style="max-height:320px"></canvas>
+    </div>
+  </div><!-- /tab-comparativo -->
+
+</div><!-- /main -->
+
+<script>
+const RAW = {"Deluz": {"ventas": [76237.17, 70734.15, 146971.32], "aprovisionamientos": [-26594.33, -20494.35, -47088.68], "otros_aprov": [-247.35, -673.75, -921.1], "personal": [-77480.38, -71450.67, -148931.05], "otros_gastos": [-47027.48, -40549.69, -87577.17000000001], "amortizacion": [-8063.7699999999995, -8063.7699999999995, -16127.539999999999], "deterioro": [0.0, -401.64, -401.64], "gastos_fin": [-110.34, -121.46, -231.8], "resultado": [-83286.48000000001, -71021.18000000001, -154307.66], "otros_gastos_detalle": {"ARRENDAMIENTO DELUZ": [-9638.79, -9638.79, -19277.58], "ARRENDAMIENTO OTROS LOCALES": [-6122.79, -6236.25, -12359.04], "ALQUILERES VEHICULOS": [-2303.77, -3222.73, -5526.5], "ALQUILERES VARIOS": [-105.78, 0.0, -105.78], "REPARACIONES Y CONSERVACI\u00d3N": [-1543.73, -62.5, -1606.23], "SERVICIOS PROFESIONALES INDEP.": [-4147.68, -1035.0, -5182.68], "PRIMAS DE SEGUROS": [0.0, -1732.89, -1732.89], "SERVICIOS BANCARIOS Y SIMILARE": [-5275.3, -2873.13, -8148.43], "PUBLICID., PROPAGANDA Y RR.PP.": [0.0, -259.47, -259.47], "SUMINISTRO EL\u00c9CTRICO": [-2589.17, -2974.95, -5564.12], "SUMINISTRO DE GAS": [0.0, -302.96, -302.96], "SUMINISTRO DE TELEF\u00d3N\u00cdA E INT.": [-1253.89, -578.59, -1832.48], "OTROS SERVICIOS": [-6031.76, -4764.8, -10796.56], "GASTOS CAJA": [-375.97, -608.79, -984.76], "GASTOS CENTRALES GESTION": [-4505.0, -4837.0, -9342.0], "GASTOS TARJETA": [-2922.75, -1421.84, -4344.59], "OTROS TRIBUTOS": [-211.1, 0.0, -211.1], "GASTOS EXCEPCIONALES": [0.0, -735.86, -735.86], "INGRESOS EXCEPCIONALES": [0.0, 334.22, 334.22]}, "margen_bruto": [49395.49, 49566.049999999996, 98961.54000000001], "margen_contribucion": [-28084.890000000007, -21884.620000000003, -49969.50999999998], "ebitda": [-75112.37000000001, -62434.310000000005, -137546.68], "ebit": [-83176.14000000001, -70498.08, -153674.22], "gf_total": [-110.34, -523.1, -633.44], "label": "Deluz"}, "Machi": {"ventas": [34207.92, 32646.239999999998, 66854.16], "aprovisionamientos": [-11021.04, -7835.85, -18856.89], "otros_aprov": [-408.38, -743.84, -1152.22], "personal": [-20022.65, -17135.71, -37158.36], "otros_gastos": [-13516.980000000001, -12928.279999999999, -26445.259999999995], "amortizacion": [-1465.8500000000001, -1465.8500000000001, -2931.7000000000003], "resultado": [-12226.980000000003, -7463.290000000003, -19690.269999999993], "otros_gastos_detalle": {"ARRENDAMIENTOS Y C\u00c1NONES": [-5250.0, -5250.0, -10500.0], "REPARACIONES Y CONSERVACI\u00d3N": [-1284.22, -776.39, -2060.61], "SERVICIOS PROFESIONALES INDEP.": [-575.0, -575.0, -1150.0], "SERVICIOS BANCARIOS Y SIMILARE": [-223.78, -52.03, -275.81], "PUBLICID., PROPAGANDA Y RR.PP.": [-198.75, -288.57, -487.32], "SUMINISTRO EL\u00c9CTRICO": [-971.16, -921.81, -1892.97], "SUMINISTRO DE GAS": [0.0, -343.37, -343.37], "SUMINISTRO DE TELEF\u00d3N\u00cdA E INT.": [-126.57, -178.5, -305.07], "OTROS SERVICIOS": [-1500.38, -1596.41, -3096.79], "GASTOS CAJA": [-448.12, -115.3, -563.42], "GASTOS CENTRALES GESTION": [-2939.0, -2830.9, -5769.9]}, "margen_bruto": [22778.499999999996, 24066.55, 46845.05], "margen_contribucion": [2755.849999999995, 6930.84, 9686.690000000002], "ebitda": [-10761.130000000006, -5997.439999999999, -16758.569999999992], "ebit": [-12226.980000000007, -7463.289999999999, -19690.269999999993], "gf_total": [0, 0, 0], "label": "Machi"}, "Italiano": {"ventas": [79609.90999999999, 68816.6, 148426.50999999998], "aprovisionamientos": [-18231.95, -16095.22, -34327.17], "otros_aprov": [-774.51, -1136.7, -1911.21], "personal": [-35452.28, -29039.04, -64491.32], "otros_gastos": [-20023.629999999997, -21996.9, -42020.53], "amortizacion": [-748.53, -748.53, -1497.06], "gastos_fin": [-201.93, -214.14, -416.07], "resultado": [4177.079999999994, -413.9299999999947, 3763.1499999999774], "otros_gastos_detalle": {"ARRENDAMIENTOS Y C\u00c1NONES": [-5656.15, -5656.15, -11312.3], "REPARACIONES Y CONSERVACI\u00d3N": [-430.0, -2387.5, -2817.5], "SERVICIOS PROFESIONALES INDEP.": [-575.0, -575.0, -1150.0], "PRIMAS DE SEGUROS": [-646.0, 0.0, -646.0], "SERVICIOS BANCARIOS Y SIMILARE": [-220.7, -178.66, -399.36], "PUBLICID., PROPAGANDA Y RR.PP.": [-167.25, -366.0, -533.25], "SUMINISTRO EL\u00c9CTRICO": [-1314.04, -1230.05, -2544.09], "SUMINISTRO DE GAS": [0.0, -855.58, -855.58], "SUMINISTRO DE TELEF\u00d3N\u00cdA E INT.": [-149.35, -149.35, -298.7], "OTROS SERVICIOS": [-3513.9, -3889.61, -7403.51], "GASTOS CAJA": [-1000.24, -734.0, -1734.24], "GASTOS CENTRALES GESTION": [-6351.0, -5975.0, -12326.0]}, "margen_bruto": [60603.44999999999, 51584.68000000001, 112188.12999999998], "margen_contribucion": [25151.16999999999, 22545.640000000007, 47696.809999999976], "ebitda": [5127.539999999994, 548.7400000000052, 5676.279999999977], "ebit": [4379.009999999994, -199.78999999999473, 4179.2199999999775], "gf_total": [-201.93, -214.14, -416.07], "label": "Italiano"}, "LCB": {"ventas": [48686.78, 50921.25, 99608.03], "aprovisionamientos": [-13070.49, -8937.44, -22007.93], "otros_aprov": [-1891.18, -966.81, -2857.99], "personal": [-32362.6, -30104.39, -62466.99], "otros_gastos": [-8282.439999999999, -8736.66, -17019.100000000002], "amortizacion": [-3496.64, -3496.64, -6993.28], "gastos_fin": [-216.84, -224.69, -441.53], "resultado": [-10633.409999999996, -1545.3799999999992, -12178.789999999999], "otros_gastos_detalle": {"ARRENDAMIENTOS Y C\u00c1NONES": [-188.34, -92.34, -280.68], "REPARACIONES Y CONSERVACI\u00d3N": [-113.65, 0.0, -113.65], "SERVICIOS PROFESIONALES INDEP.": [-575.0, -575.0, -1150.0], "SERVICIOS BANCARIOS Y SIMILARE": [-408.45, -88.2, -496.65], "PUBLICID., PROPAGANDA Y RR.PP.": [0.0, -271.65, -271.65], "SUMINISTRO DE TELEF\u00d3N\u00cdA E INT.": [-82.5, -82.5, -165.0], "OTROS SERVICIOS": [-1910.33, -1828.54, -3738.87], "GASTOS CAJA": [-860.17, -406.6, -1266.77], "GASTOS CENTRALES GESTION": [-4144.0, -4451.0, -8595.0], "OTROS TRIBUTOS": [0.0, -940.83, -940.83]}, "margen_bruto": [33725.11, 41017.0, 74742.11], "margen_contribucion": [1362.510000000002, 10912.61, 12275.120000000003], "ebitda": [-6919.929999999997, 2175.9500000000007, -4743.98], "ebit": [-10416.569999999996, -1320.6899999999991, -11737.259999999998], "gf_total": [-216.84, -224.69, -441.53], "label": "La Caseta de Bombas"}, "Carmencita": {"ventas": [83698.52, 79302.47, 163000.99], "aprovisionamientos": [-24793.31, -16197.34, -40990.65], "otros_aprov": [-44.63, -739.06, -783.69], "personal": [-37024.03, -35833.240000000005, -72857.27], "otros_gastos": [-22223.96, -19397.86, -41621.81999999999], "amortizacion": [-1178.06, -870.81, -2048.87], "gastos_fin": [-64.93, -177.38, -242.31], "resultado": [-1630.3999999999962, 6086.779999999994, 4456.379999999997], "otros_gastos_detalle": {"ARRENDAMIENTOS Y C\u00c1NONES": [-6709.28, -6884.18, -13593.46], "REPARACIONES Y CONSERVACI\u00d3N": [-521.74, 0.0, -521.74], "SERVICIOS PROFESIONALES INDEP.": [-575.0, -1775.0, -2350.0], "PRIMAS DE SEGUROS": [-140.68, -38.08, -178.76], "SERVICIOS BANCARIOS Y SIMILARE": [-1561.68, -398.24, -1959.92], "OTROS SUMINISTROS": [-64.46, -64.46, -128.92], "SUMINISTRO EL\u00c9CTRICO": [-1612.32, -455.05, -2067.37], "SUMINISTRO DE AGUA": [0.0, -334.7, -334.7], "SUMINISTRO DE GAS": [-482.03, -287.86, -769.89], "SUMINISTRO DE TELEF\u00d3N\u00cdA E INT.": [-9.0, -3.0, -12.0], "OTROS SERVICIOS": [-1758.39, -850.7, -2609.09], "GASTOS CAJA": [-1789.38, -1365.59, -3154.97], "GASTOS CENTRALES GESTION": [-7000.0, -6941.0, -13941.0]}, "margen_bruto": [58860.58000000001, 62366.07000000001, 121226.65], "margen_contribucion": [21836.55000000001, 26532.83, 48369.37999999999], "ebitda": [-387.40999999998894, 7134.970000000001, 6747.559999999998], "ebit": [-1565.4699999999889, 6264.160000000002, 4698.689999999998], "gf_total": [-64.93, -177.38, -242.31], "label": "Carmencita"}, "Celso": {"ventas": [63558.97, 58453.82, 122012.79], "aprovisionamientos": [-14849.63, -14288.87, -29138.5], "otros_aprov": [-398.37, -293.88, -692.25], "personal": [-32880.43, -31672.86, -64553.28999999999], "otros_gastos": [-15020.5, -12869.61, -27890.11], "amortizacion": [-326.72, -326.72, -653.44], "gastos_fin": [-1096.3, -667.24, -1763.54], "resultado": [-1012.9799999999991, -1665.3600000000015, -2678.3400000000006], "otros_gastos_detalle": {"ARRENDAMIENTOS Y C\u00c1NONES": [-2917.23, -2917.23, -5834.46], "OTROS ALQUILERES": [-189.73, -93.73, -283.46], "REPARACIONES Y CONSERVACI\u00d3N": [-896.31, -834.6, -1730.91], "SERVICIOS PROFESIONALES INDEP.": [-1756.71, -1325.0, -3081.71], "PRIMAS DE SEGUROS": [0.0, -1.68, -1.68], "SERVICIOS BANCARIOS Y SIMILARE": [-671.1, -265.4, -936.5], "PUBLICID., PROPAGANDA Y RR.PP.": [0.0, -36.24, -36.24], "OTROS SUMINISTROS": [0.0, -18.0, -18.0], "SUMINISTRO EL\u00c9CTRICO": [-1111.67, -197.71, -1309.38], "SUMINISTRO DE GAS": [-137.06, -79.0, -216.06], "SUMINISTRO DE TELEF\u00d3N\u00cdA E INT.": [-9.0, -44.65, -53.65], "OTROS SERVICIOS": [-1845.95, -1063.23, -2909.18], "GASTOS CAJA": [-211.74, -915.14, -1126.88], "GASTOS CENTRALES GESTION": [-5274.0, -5078.0, -10352.0]}, "margen_bruto": [48310.97, 43871.07, 92182.04], "margen_contribucion": [15430.54, 12198.21, 27628.75], "ebitda": [410.0400000000009, -671.4000000000015, -261.3600000000006], "ebit": [83.32000000000085, -998.1200000000015, -914.8000000000006], "gf_total": [-1096.3, -667.24, -1763.54], "label": "Celso y Manolo"}, "Vaqueria": {"ventas": [45628.65, 45230.48, 90859.12999999999], "aprovisionamientos": [-10260.21, -13107.53, -23367.74], "otros_aprov": [0.0, -21.64, -21.64], "personal": [-19199.809999999998, -22354.01, -41553.82], "otros_gastos": [-10308.18, -10911.869999999999, -21220.05], "amortizacion": [-2127.2999999999997, -2127.3999999999996, -4254.7], "gastos_fin": [-14.32, -17.36, -31.68], "resultado": [3718.8300000000045, -3309.329999999992, 409.49999999998664], "otros_gastos_detalle": {"ARRENDAMIENTOS Y C\u00c1NONES": [-3856.44, -4118.84, -7975.28], "REPARACIONES Y CONSERVACI\u00d3N": [0.0, -150.0, -150.0], "SERVICIOS BANCARIOS Y SIMILARE": [-232.49, 0.0, -232.49], "PUBLICID., PROPAGANDA Y RR.PP.": [0.0, -42.5, -42.5], "OTROS SUMINISTROS": [-79.17, -258.99, -338.16], "SUMINISTRO EL\u00c9CTRICO": [0.0, -291.48, -291.48], "SUMINISTRO DE GAS": [-853.4, -141.0, -994.4], "SUMINISTRO DE TELEF\u00d3N\u00cdA E INT.": [-9.0, -9.0, -18.0], "OTROS SERVICIOS": [-1165.52, -1894.16, -3059.68], "GASTOS CAJA": [-304.16, 0.0, -304.16], "GASTOS CENTRALES GESTION": [-3808.0, -4005.9, -7813.9]}, "margen_bruto": [35368.44, 32101.310000000005, 67469.74999999999], "margen_contribucion": [16168.630000000005, 9747.300000000007, 25915.929999999986], "ebitda": [5860.450000000004, -1164.5699999999924, 4695.8799999999865], "ebit": [3733.1500000000046, -3291.969999999992, 441.17999999998665], "gf_total": [-14.32, -17.36, -31.68], "label": "La Vaquería Montañesa"}, "Angelica": {"ventas": [25193.91, 25031.89, 50225.8], "aprovisionamientos": [-9337.44, -5066.36, -14403.8], "otros_aprov": [-315.61, -268.84, -584.45], "personal": [-8835.21, -9659.07, -18494.28], "otros_gastos": [-12503.94, -10866.14, -23370.08], "amortizacion": [-346.54, -346.54, -693.08], "resultado": [-6144.830000000001, -1175.0600000000004, -7319.889999999998], "otros_gastos_detalle": {"ARRENDAMIENTOS Y C\u00c1NONES": [-5579.64, -5219.03, -10798.67], "REPARACIONES Y CONSERVACI\u00d3N": [-2564.05, -62.5, -2626.55], "TRANSPORTES": [-269.88, -193.67, -463.55], "SERVICIOS BANCARIOS Y SIMILARE": [-179.5, -30.25, -209.75], "PUBLICID., PROPAGANDA Y RR.PP.": [-280.34, -311.67, -592.01], "OTROS SUMINISTROS": [0.0, -62.57, -62.57], "SUMINISTRO DE GAS": [-116.5, -134.47, -250.97], "OTROS SERVICIOS": [-1279.43, -1985.32, -3264.75], "GASTOS CAJA": [-256.6, -841.76, -1098.36], "GASTOS CENTRALES GESTION": [-1978.0, -2024.9, -4002.9]}, "margen_bruto": [15540.859999999999, 19696.69, 35237.55], "margen_contribucion": [6705.65, 10037.619999999999, 16743.270000000004], "ebitda": [-5798.290000000001, -828.5200000000004, -6626.809999999998], "ebit": [-6144.830000000001, -1175.0600000000004, -7319.889999999998], "gf_total": [0, 0, 0], "label": "Café Angélica"}, "OtrasLuces": {"ventas": [35999.0, 36377.78, 72376.78], "aprovisionamientos": [-352.68, -707.85, -1060.53], "otros_aprov": [-3676.24, 807.36, -2868.88], "personal": [-27537.54, -28247.16, -55784.7], "otros_gastos": [-23869.4, -14988.830000000002, -38858.229999999996], "amortizacion": [-3402.9700000000003, -3402.9700000000003, -6805.9400000000005], "gastos_fin": [-203.69, -208.23, -411.92], "resultado": [-23043.52, -10369.900000000001, -33413.42], "otros_gastos_detalle": {"ARRENDAMIENTOS Y C\u00c1NONES": [-846.23, -846.23, -1692.46], "OTROS ALQUILERES": [-702.82, -311.86, -1014.68], "SERVICIOS PROFESIONALES INDEP.": [-575.0, -575.0, -1150.0], "PRIMAS DE SEGUROS": [-5323.08, -4118.14, -9441.22], "SERVICIOS BANCARIOS Y SIMILARE": [-442.58, -53.04, -495.62], "SUMINISTRO EL\u00c9CTRICO": [-224.09, -321.05, -545.14], "SUMINISTRO DE AGUA": [-196.55, 0.0, -196.55], "SUMINISTRO DE GAS": [-308.14, -224.61, -532.75], "SUMINISTRO DE TELEF\u00d3N\u00cdA E INT.": [-316.0, -741.69, -1057.69], "OTROS SERVICIOS": [-5602.49, -2550.34, -8152.83], "GASTOS REPRESENTACION": [-78.18, 0.0, -78.18], "GASTOS TARJETA": [-9254.24, -4806.87, -14061.11], "OTROS TRIBUTOS": [0.0, -440.0, -440.0]}, "margen_bruto": [31970.08, 36477.29, 68447.37], "margen_contribucion": [4432.540000000001, 8230.130000000001, 12662.669999999998], "ebitda": [-19436.86, -6758.700000000001, -26195.559999999998], "ebit": [-22839.83, -10161.670000000002, -33001.5], "gf_total": [-203.69, -208.23, -411.92], "label": "Otras Luces"}, "TotalRestaurantes": {"ventas": [456821.83, 431136.9, 887958.73], "aprovisionamientos": [-128158.40000000001, -102022.96, -230181.36], "otros_aprov": [-4080.03, -4844.5199999999995, -8924.55], "personal": [-263257.39, -247248.99, -510506.38], "otros_gastos": [-148907.11, -138257.01, -287164.12], "amortizacion": [-17753.41, -17446.26, -35199.67], "gastos_fin": [-1704.66, -1422.27, -3126.93], "deterioro": [0.0, -401.64, -401.64], "resultado": [-107039.17000000001, -80506.75, -187545.92000000004], "margen_bruto": [324583.4, 324269.42000000004, 648852.82], "margen_contribucion": [61326.009999999995, 77020.43000000001, 138346.43999999997], "ebitda": [-87581.1, -61236.57999999999, -148817.68000000002], "ebit": [-105334.51000000001, -78682.83999999998, -184017.35000000003], "gf_total": [-1704.66, -1823.91, -3528.57], "otros_gastos_detalle": {"GASTOS CENTRALES GESTION": [-35999.0, -36143.7, -72142.7], "ARRENDAMIENTOS Y C\u00c1NONES": [-24518.29, -24492.98, -49011.27], "ARRENDAMIENTO DELUZ": [-9638.79, -9638.79, -19277.58], "ARRENDAMIENTO OTROS LOCALES": [-6122.79, -6236.25, -12359.04], "OTROS SERVICIOS": [-19005.66, -17872.77, -36878.43], "REPARACIONES Y CONSERVACI\u00d3N": [-7353.7, -4273.49, -11627.19], "SERVICIOS BANCARIOS Y SIMILARE": [-8773.0, -3885.9100000000003, -12658.91], "SUMINISTRO EL\u00c9CTRICO": [-7598.36, -6071.05, -13669.41], "GASTOS CAJA": [-5246.38, -4987.18, -10233.56], "SERVICIOS PROFESIONALES INDEP.": [-8204.39, -5860.0, -14064.39], "GASTOS TARJETA": [-2922.75, -1421.84, -4344.59], "SUMINISTRO DE GAS": [-1588.99, -2144.2400000000002, -3733.23], "SUMINISTRO DE TELEF\u00d3N\u00cdA E INT.": [-1639.3100000000002, -1045.59, -2684.9], "ALQUILERES VEHICULOS": [-2303.77, -3222.73, -5526.5], "PRIMAS DE SEGUROS": [-786.6800000000001, -1772.65, -2559.33], "PUBLICID., PROPAGANDA Y RR.PP.": [-646.3399999999999, -1576.1, -2222.44], "OTROS SUMINISTROS": [-143.63, -404.02, -547.65], "GASTOS CAJA": [-5246.38, -4987.18, -10233.56], "OTROS TRIBUTOS": [-211.1, -940.83, -1151.93], "TRANSPORTES": [-269.88, -193.67, -463.55], "SUMINISTRO DE AGUA": [0.0, -334.7, -334.7], "INGRESOS EXCEPCIONALES": [0.0, 334.22, 334.22], "GASTOS EXCEPCIONALES": [0.0, -735.86, -735.86], "OTROS ALQUILERES": [-189.73, -93.73, -283.46], "ALQUILERES VARIOS": [-105.78, 0.0, -105.78]}, "label": "Total Restaurantes"}, "TotalGrupo": {"ventas": [492820.83, 467514.68, 960335.51], "aprovisionamientos": [-128511.08, -102730.81, -231241.89], "otros_aprov": [-7756.2699999999995, -4037.16, -11793.43], "personal": [-290794.93, -275496.15, -566291.08], "otros_gastos": [-172776.51, -153245.84, -326022.35], "amortizacion": [-21156.38, -20849.23, -42005.61], "gastos_fin": [-1908.35, -1630.5, -3538.85], "deterioro": [0.0, -401.64, -401.64], "resultado": [-130082.69, -90876.65000000001, -220959.34000000003], "margen_bruto": [356553.48, 360746.71, 717300.19], "margen_contribucion": [65758.55, 85250.56000000001, 151009.11], "ebitda": [-107017.96, -67995.28, -175013.24000000002], "ebit": [-128174.34000000001, -88844.51, -217018.85000000003], "gf_total": [-1908.35, -2032.14, -3940.49], "label": "Total Grupo"}};
+
+// ── Utility ──
+const fmt = v => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:0}).format(v);
+const fmtPct = v => (v*100).toFixed(1)+'%';
+const pct = (v,base) => base ? v/base : 0;
+const safe = v => isNaN(v)||!isFinite(v) ? 0 : v;
+
+let charts = {};
+let currentKey = 'TotalRestaurantes';
+let currentTab = 'resumen';
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+const PALETTE = ['#2E75B6','#70AD47','#FFC000','#C00000','#4472C4','#ED7D31','#A9D18E','#FF0000','#264478','#538135'];
+const REST_KEYS = ['Deluz','Machi','Italiano','LCB','Carmencita','Celso','Vaqueria','Angelica','OtrasLuces'];
+const REST_LABELS = REST_KEYS.map(k => RAW[k].label);
+
+function switchTab(tab, btn) {
+  currentTab = tab;
+  ['resumen','tabla','comparativo'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('hidden', t !== tab);
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (tab === 'comparativo') renderComparativo();
+  else update();
+}
+
+function update() {
+  currentKey = document.getElementById('centerSelect').value;
+  if (currentTab === 'resumen') renderResumen();
+  if (currentTab === 'tabla') renderTabla();
+}
+
+// ══ RESUMEN ══
+function renderResumen() {
+  const d = RAW[currentKey];
+  const v = d.ventas[2], mb = d.margen_bruto[2], mc = d.margen_contribucion[2];
+  const ebitda = d.ebitda[2], ebit = d.ebit[2], res = d.resultado[2];
+
+  // KPI Cards
+  const kpis = [
+    {label:'Facturación', val:v, pct:null, color:'blue'},
+    {label:'Margen Bruto', val:mb, pct:pct(mb,v), color:'blue'},
+    {label:'Coste Personal', val:d.personal[2], pct:pct(d.personal[2],v), color:'gold'},
+    {label:'EBITDA', val:ebitda, pct:pct(ebitda,v), color:ebitda>=0?'green':'red'},
+    {label:'EBIT', val:ebit, pct:pct(ebit,v), color:ebit>=0?'green':'red'},
+    {label:'Resultado', val:res, pct:pct(res,v), color:res>=0?'green':'red'},
+  ];
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+    <div class="kpi-card ${k.color}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value ${k.val<0?'negative':''}">${fmt(k.val)}</div>
+      ${k.pct!==null?`<div class="kpi-pct">% s/Fact: <span class="${k.pct>=0?'pos':'neg'}">${fmtPct(k.pct)}</span></div>`:''}
+    </div>`).join('');
+
+  // Waterfall chart
+  destroyChart('waterfall');
+  const wLabels = ['Facturación','Aprovisionam.','Margen Bruto','Personal','Margen Contrib.','Otros Gastos','EBITDA','Amortización','EBIT','GF/Extraord.','Resultado'];
+  const wVals = [v, d.aprovisionamientos[2]+d.otros_aprov[2], mb, d.personal[2], mc, d.otros_gastos[2], ebitda, d.amortizacion[2], ebit, (d.gf_total||[0,0,0])[2], res];
+  const wColors = wVals.map((v,i) => [0,2,4,6,8,10].includes(i) ? (v>=0?'#2E75B6':'#C00000') : (v>=0?'#70AD47':'#ED7D31'));
+  charts['waterfall'] = new Chart(document.getElementById('chartWaterfall'), {
+    type: 'bar',
+    data: { labels: wLabels, datasets: [{ data: wVals, backgroundColor: wColors, borderRadius: 4 }] },
+    options: {
+      responsive: true, plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => fmt(ctx.raw) } }
+      },
+      scales: { x: { ticks: { font:{size:9} } }, y: { ticks: { callback: v => fmt(v), font:{size:9} } } }
+    }
+  });
+
+  // Donut: cost structure
+  destroyChart('donut');
+  const aprvT = Math.abs(d.aprovisionamientos[2]+d.otros_aprov[2]);
+  const persT = Math.abs(d.personal[2]);
+  const ogT   = Math.abs(d.otros_gastos[2]);
+  const amT   = Math.abs(d.amortizacion[2]);
+  const resPos = Math.max(0, res);
+  charts['donut'] = new Chart(document.getElementById('chartDonut'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Aprovisionam.','Personal','Otros Gastos','Amortización','Resultado'],
+      datasets: [{ data: [aprvT, persT, ogT, amT, resPos],
+        backgroundColor: ['#2E75B6','#FFC000','#ED7D31','#A5A5A5','#70AD47'],
+        borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: {
+      responsive: true, cutout: '60%',
+      plugins: {
+        legend: { position:'bottom', labels:{font:{size:10},boxWidth:12} },
+        tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmtPct(ctx.raw/v)}` } }
+      }
+    }
+  });
+
+  // Bar: monthly evolution
+  destroyChart('bar');
+  charts['bar'] = new Chart(document.getElementById('chartBar'), {
+    type: 'bar',
+    data: {
+      labels: ['Enero','Febrero'],
+      datasets: [
+        { label:'Facturación', data:[d.ventas[0],d.ventas[1]], backgroundColor:'#2E75B6', borderRadius:4 },
+        { label:'EBITDA', data:[d.ebitda[0],d.ebitda[1]], backgroundColor:d.ebitda[0]>=0&&d.ebitda[1]>=0?'#70AD47':'#ED7D31', borderRadius:4 },
+        { label:'Resultado', data:[d.resultado[0],d.resultado[1]], backgroundColor:d.resultado[0]>=0&&d.resultado[1]>=0?'#A9D18E':'#C00000', borderRadius:4 },
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend:{position:'bottom',labels:{font:{size:10},boxWidth:12}},
+        tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${fmt(ctx.raw)}`}}
+      },
+      scales: { x:{ticks:{font:{size:10}}}, y:{ticks:{callback:v=>fmt(v),font:{size:9}}} }
+    }
+  });
+
+  // Otros gastos horizontal bar
+  destroyChart('otrosGastos');
+  const ogDet = d.otros_gastos_detalle || {};
+  const ogEntries = Object.entries(ogDet)
+    .map(([k,v])=>[k,v[2]])
+    .filter(([,v])=>v<0)
+    .sort((a,b)=>a[1]-b[1])
+    .slice(0,12);
+  charts['otrosGastos'] = new Chart(document.getElementById('chartOtrosGastos'), {
+    type: 'bar',
+    data: {
+      labels: ogEntries.map(([k])=>k.length>22?k.slice(0,22)+'…':k),
+      datasets: [{ data: ogEntries.map(([,v])=>Math.abs(v)),
+        backgroundColor: PALETTE, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis:'y', responsive:true,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${fmt(-ctx.raw)} (${fmtPct(Math.abs(ctx.raw)/Math.abs(d.ventas[2]))}`}}},
+      scales:{x:{ticks:{callback:v=>fmt(v),font:{size:9}}},y:{ticks:{font:{size:9}}}}
+    }
+  });
+
+  // Margenes chart monthly
+  destroyChart('margenes');
+  const mKeys = ['margen_bruto','margen_contribucion','ebitda','ebit','resultado'];
+  const mLabels = ['Margen Bruto','Margen Contrib.','EBITDA','EBIT','Resultado'];
+  charts['margenes'] = new Chart(document.getElementById('chartMargenes'), {
+    type:'bar',
+    data:{
+      labels: mLabels,
+      datasets:[
+        {label:'Enero', data: mKeys.map(k=>safe(pct(d[k][0],d.ventas[0]))*100), backgroundColor:'#2E75B6', borderRadius:4},
+        {label:'Febrero', data: mKeys.map(k=>safe(pct(d[k][1],d.ventas[1]))*100), backgroundColor:'#BDD7EE', borderRadius:4},
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:12}},
+        tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.raw.toFixed(1)}%`}}
+      },
+      scales:{x:{ticks:{font:{size:9}}},y:{ticks:{callback:v=>v.toFixed(0)+'%',font:{size:9}}}}
+    }
+  });
+}
+
+// ══ TABLA ══
+function renderTabla() {
+  const d = RAW[currentKey];
+  const v = [d.ventas[0],d.ventas[1],d.ventas[2]];
+  document.getElementById('tableTitle').textContent = `P&G — ${d.label} | Enero–Febrero 2026`;
+
+  const rows = [];
+  const add = (label, vals, cls='', indent=false) => {
+    const pcts = vals.map((x,i)=>v[i]?x/v[i]:0);
+    rows.push({label, vals, pcts, cls, indent});
+  };
+
+  add('FACTURACIÓN', v, 'row-section');
+  add('Aprovisionamientos', d.aprovisionamientos, 'row-section');
+  add('Otros aprovisionamientos', d.otros_aprov, '', true);
+  add('MARGEN BRUTO', d.margen_bruto, 'row-subtotal');
+  add('Coste de personal', d.personal, 'row-section');
+  add('MARGEN DE CONTRIBUCIÓN', d.margen_contribucion, 'row-subtotal');
+  add('Otros gastos de explotación', d.otros_gastos, 'row-section');
+  const ogDet = d.otros_gastos_detalle || {};
+  Object.entries(ogDet).sort((a,b)=>a[1][2]-b[1][2]).forEach(([k,vals])=>add(k,vals,'row-detail',true));
+  add('EBITDA', d.ebitda, 'row-ebitda');
+  add('Amortización', d.amortizacion, 'row-section');
+  add('EBIT', d.ebit, 'row-subtotal');
+  const gf = (d.gf_total||[0,0,0]);
+  add('Gastos financieros y extraord.', gf, 'row-section');
+  add('RESULTADO DEL EJERCICIO', d.resultado, 'row-total');
+
+  const f = (v,cls='') => `<td class="${v<0?'neg':''}${cls}">${fmt(v)}</td>`;
+  const fp = (v) => `<td class="pct ${v<0?'neg':'pos'}">${fmtPct(v)}</td>`;
+
+  document.getElementById('tableBody').innerHTML = rows.map(r=>`
+    <tr class="${r.cls}">
+      <td style="${r.indent?'padding-left:24px;':''}">${r.label}</td>
+      ${f(r.vals[0])} ${fp(r.pcts[0])}
+      ${f(r.vals[1])} ${fp(r.pcts[1])}
+      ${f(r.vals[2])} ${fp(r.pcts[2])}
+    </tr>`).join('');
+}
+
+// ══ COMPARATIVO ══
+function renderComparativo() {
+  const keys = REST_KEYS;
+  const labels = REST_LABELS;
+
+  // Facturación
+  destroyChart('compFact');
+  charts['compFact'] = new Chart(document.getElementById('chartCompFact'),{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        {label:'Enero',data:keys.map(k=>RAW[k].ventas[0]),backgroundColor:'#2E75B6',borderRadius:4},
+        {label:'Febrero',data:keys.map(k=>RAW[k].ventas[1]),backgroundColor:'#BDD7EE',borderRadius:4},
+      ]
+    },
+    options:{responsive:true,
+      plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:12}},
+        tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${fmt(ctx.raw)}`}}},
+      scales:{x:{ticks:{font:{size:9}}},y:{ticks:{callback:v=>fmt(v),font:{size:9}}}}
+    }
+  });
+
+  // EBITDA
+  destroyChart('compEbitda');
+  charts['compEbitda'] = new Chart(document.getElementById('chartCompEbitda'),{
+    type:'bar',
+    data:{labels,datasets:[{
+      label:'EBITDA Total',
+      data:keys.map(k=>RAW[k].ebitda[2]),
+      backgroundColor:keys.map(k=>RAW[k].ebitda[2]>=0?'#70AD47':'#C00000'),
+      borderRadius:4
+    }]},
+    options:{responsive:true,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${fmt(ctx.raw)}`}}},
+      scales:{x:{ticks:{font:{size:9}}},y:{ticks:{callback:v=>fmt(v),font:{size:9}}}}
+    }
+  });
+
+  // Resultado
+  destroyChart('compResult');
+  charts['compResult'] = new Chart(document.getElementById('chartCompResult'),{
+    type:'bar',
+    data:{labels,datasets:[{
+      label:'Resultado',
+      data:keys.map(k=>RAW[k].resultado[2]),
+      backgroundColor:keys.map(k=>RAW[k].resultado[2]>=0?'#70AD47':'#C00000'),
+      borderRadius:4
+    }]},
+    options:{responsive:true,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${fmt(ctx.raw)}`}}},
+      scales:{x:{ticks:{font:{size:9}}},y:{ticks:{callback:v=>fmt(v),font:{size:9}}}}
+    }
+  });
+
+  // Margenes comparativo
+  destroyChart('compMargenes');
+  charts['compMargenes'] = new Chart(document.getElementById('chartCompMargenes'),{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        {label:'Margen Bruto %',data:keys.map(k=>safe(pct(RAW[k].margen_bruto[2],RAW[k].ventas[2]))*100),backgroundColor:'#2E75B6',borderRadius:4},
+        {label:'Margen Contrib %',data:keys.map(k=>safe(pct(RAW[k].margen_contribucion[2],RAW[k].ventas[2]))*100),backgroundColor:'#4472C4',borderRadius:4},
+        {label:'EBITDA %',data:keys.map(k=>safe(pct(RAW[k].ebitda[2],RAW[k].ventas[2]))*100),backgroundColor:keys.map(k=>RAW[k].ebitda[2]>=0?'#70AD47':'#ED7D31'),borderRadius:4},
+        {label:'Resultado %',data:keys.map(k=>safe(pct(RAW[k].resultado[2],RAW[k].ventas[2]))*100),backgroundColor:keys.map(k=>RAW[k].resultado[2]>=0?'#A9D18E':'#C00000'),borderRadius:4},
+      ]
+    },
+    options:{responsive:true,
+      plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:12}},
+        tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.raw.toFixed(1)}%`}}},
+      scales:{x:{ticks:{font:{size:9}}},y:{ticks:{callback:v=>v.toFixed(0)+'%',font:{size:9}}}}
+    }
+  });
+}
+
+// Init
+renderResumen();
+</script>
+</body>
+</html>
